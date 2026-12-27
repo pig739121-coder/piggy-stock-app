@@ -89,7 +89,7 @@
     .btn-edit { background: #FFF0D4; color: #8F5C00; padding: 5px 10px; border-radius: 10px; font-size: 12px; }
     .btn-edit:hover { background: #FFE3B0; }
 
-    /* 上方三顆分頁切換列（桌面與手機皆顯示於上方） */
+    /* 上方三顆分頁切換列 */
     .tabs {
       display: flex; gap: 8px; margin-bottom: 18px;
       background: rgba(255, 255, 255, 0.82);
@@ -219,7 +219,7 @@
     table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1140px; background: #fff; font-size: 13px; }
     table.summary-table { min-width: 840px; }
     table.category-table { min-width: 680px; }
-    table.consolidated-table { min-width: 1060px; }
+    table.market-table { min-width: 780px; }
 
     thead th {
       position: sticky; top: 0; z-index: 3;
@@ -285,6 +285,30 @@
     .roi-item-name { display: inline-flex; align-items: center; gap: 7px; }
     .roi-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(74, 59, 50, 0.15); }
 
+    /* 近一週新聞區塊樣式 */
+    .news-grid { display: grid; gap: 12px; }
+    .news-group {
+      background: #FFFBF7;
+      border: 1.5px solid var(--border-warm);
+      border-radius: 16px;
+      padding: 13px 15px;
+    }
+    .news-group-head {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px; font-size: 14px; font-weight: 800;
+    }
+    .news-empty { font-size: 13px; color: var(--text-sub); padding-left: 4px; }
+    .news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .news-list li {
+      padding: 8px 10px; border-radius: 10px; background: #fff;
+      border: 1px solid #F5E6D8; font-size: 13px; line-height: 1.45;
+    }
+    .news-list a {
+      color: var(--text-main); text-decoration: none; font-weight: 700; display: block;
+    }
+    .news-list a:hover { color: var(--coral-dark); text-decoration: underline; }
+    .news-meta { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
+
     .empty-state { text-align: center; padding: 38px 16px; color: var(--text-sub); font-size: 14px; }
 
     .loading-pill {
@@ -323,23 +347,13 @@
 
     .hidden { display: none !important; }
 
-    /* 手機版調整：三顆分頁按鍵維持在上方並排撐滿寬度 */
     @media (max-width: 768px) {
       .header { padding: 14px 16px; border-radius: 20px; }
       .brand h1 { font-size: 18px; }
       .card { padding: 16px 15px; border-radius: 20px; }
       .chart-box { height: 380px; }
-      .tabs {
-        width: 100%;
-        gap: 6px;
-        padding: 5px;
-      }
-      .tab-btn {
-        flex: 1;
-        padding: 10px 6px;
-        font-size: 12.5px;
-        text-align: center;
-      }
+      .tabs { width: 100%; gap: 6px; padding: 5px; }
+      .tab-btn { flex: 1; padding: 10px 6px; font-size: 12.5px; text-align: center; }
     }
   </style>
 </head>
@@ -442,12 +456,12 @@
       </div>
     </div>
 
-    <!-- 分頁二（新增）：資料統整 -->
+    <!-- 分頁二：資料統整（均價、漲跌幅與近一週新聞） -->
     <div id="tab3" class="hidden">
       <div class="tab2-toolbar">
-        <span class="toolbar-hint">📑 彙總各資產類別與各標的完整損益、報酬率與佔比</span>
+        <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的漲跌幅、各期均價與近一週相關新聞</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-soft" onclick="copyConsolidatedReport()">📋 複製統整文字</button>
+          <button type="button" class="btn btn-mint" onclick="handleRefreshMarketSummary()">🔄 更新行情與新聞</button>
           <button type="button" class="btn btn-soft privacy-toggle-btn" onclick="toggleHideAmounts()">🙈 隱藏金額／單位數</button>
         </div>
       </div>
@@ -461,9 +475,16 @@
 
       <div class="card">
         <div class="card-title">
-          <span>📋 各標的完整統整明細 <small id="consolidatedHint" style="font-size:12px; color:var(--text-sub); font-weight:500;"></small></span>
+          <span>📋 各標的統整明細 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（點表頭可排序）</small></span>
         </div>
-        <div class="table-wrap" id="consolidatedDetailContainer"></div>
+        <div class="table-wrap" id="marketDetailContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📰 近一週相關新聞 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（無新聞顯示「無」）</small></span>
+        </div>
+        <div id="weeklyNewsContainer"></div>
       </div>
     </div>
 
@@ -613,7 +634,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // ★ 可直接把你的 GAS 部署網址貼在這裡（也可留空，打開網頁後透過右上角 ⚙️ 貼上）
     const DEFAULT_GAS_URL = '';
 
     const STORAGE_KEYS = {
@@ -630,14 +650,15 @@
       nameMap: {},
       transactions: [],
       quotes: {},
-      snapshots: []
+      snapshots: [],
+      marketSummary: null
     };
     let currentAssetType = 'TW';
     let pendingDeleteId = null;
     let hideAmounts = false;
     let sortState = { key: 'date', dir: 'desc' };
     let holdingsSortState = { key: 'valTwd', dir: 'desc' };
-    let consolidatedSortState = { key: 'roi', dir: 'desc' };
+    let marketSortState = { key: 'chg1d', dir: 'desc' };
     let charts = { alloc: null, roi: null, trend: null, roiTrend: null };
 
     const YEAR_MIN = 2026;
@@ -814,6 +835,19 @@
       if (allowMask && hideAmounts) return MASK_DIGITS;
       const n = Number(units) || 0;
       return assetType === 'TW' ? Math.trunc(n).toLocaleString() : n.toFixed(4);
+    }
+
+    function fmtPrice(val, currency) {
+      if (val === null || val === undefined || !(Number(val) > 0)) return '-';
+      const num = Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return currency ? `${currency} ${num}` : num;
+    }
+
+    function fmtPctCell(val) {
+      if (val === null || val === undefined || isNaN(Number(val))) return '<td style="color:var(--text-sub);">-</td>';
+      const n = Number(val);
+      const cls = n >= 0 ? 'pos' : 'neg';
+      return `<td class="${cls}">${n >= 0 ? '+' : ''}${n.toFixed(2)}%</td>`;
     }
 
     function formatSymbolLabel(sym, cn) {
@@ -1360,6 +1394,10 @@
       runServer('rebuildPeriodicSnapshots', [], '📅 正在抓取歷史股價與淨值並統計 2026/01 起（每月 1、15 日）快照...', '已完成 1、15 日趨勢與報酬率統計！');
     }
 
+    function handleRefreshMarketSummary() {
+      runServer('refreshMarketSummary', [], '📊 正在抓取各標的歷史均價與近一週新聞（約需 10～15 秒）...', '已完成市場統整與新聞更新！');
+    }
+
     function openFxModal() {
       document.getElementById('fxInput').value = Number(STATE.exchangeRate).toFixed(2);
       document.getElementById('fxModal').classList.add('show');
@@ -1413,187 +1451,178 @@
       return { list, grandTotalCost, grandTotalVal, fx };
     }
 
-    /* ==================== 分頁二（新增）：資料統整 ==================== */
+    /* ==================== 分頁二：資料統整（類別彙總 + 6 欄行情均價 + 近一週新聞） ==================== */
 
-    function toggleConsolidatedSort(key) {
-      if (consolidatedSortState.key === key) {
-        consolidatedSortState.dir = consolidatedSortState.dir === 'asc' ? 'desc' : 'asc';
+    function toggleMarketSort(key) {
+      if (marketSortState.key === key) {
+        marketSortState.dir = marketSortState.dir === 'asc' ? 'desc' : 'asc';
       } else {
-        consolidatedSortState = { key, dir: TEXT_SORT_KEYS.includes(key) ? 'asc' : 'desc' };
+        marketSortState = { key, dir: TEXT_SORT_KEYS.includes(key) ? 'asc' : 'desc' };
       }
       renderSummaryTab();
     }
 
-    function consolidatedSortTh(key, label) {
-      const active = consolidatedSortState.key === key;
-      const icon = active ? (consolidatedSortState.dir === 'asc' ? '▲' : '▼') : '⇅';
-      return `<th class="sortable ${active ? 'sort-active' : ''}" onclick="toggleConsolidatedSort('${escapeAttr(key)}')">${escapeHtml(label)}<span class="sort-icon">${icon}</span></th>`;
+    function marketSortTh(key, label) {
+      const active = marketSortState.key === key;
+      const icon = active ? (marketSortState.dir === 'asc' ? '▲' : '▼') : '⇅';
+      return `<th class="sortable ${active ? 'sort-active' : ''}" onclick="toggleMarketSort('${escapeAttr(key)}')">${escapeHtml(label)}<span class="sort-icon">${icon}</span></th>`;
     }
 
     function renderSummaryTab() {
       const catContainer = document.getElementById('categorySummaryContainer');
-      const detailContainer = document.getElementById('consolidatedDetailContainer');
-      const { list, grandTotalCost, grandTotalVal, fx } = buildConsolidatedHoldings();
+      const marketContainer = document.getElementById('marketDetailContainer');
+      const newsContainer = document.getElementById('weeklyNewsContainer');
+      const timeHint = document.getElementById('marketSummaryTimeHint');
 
-      document.getElementById('consolidatedHint').textContent = `（共 ${list.length} 檔標的｜匯率 ${fx.toFixed(2)}｜點表頭可排序）`;
+      const { list, grandTotalCost, grandTotalVal } = buildConsolidatedHoldings();
 
+      // 1. 依資產類別統整
       if (list.length === 0) {
-        const empty = '<div class="empty-state">🐾 尚無資料，請先於「投入紀錄與管理」新增第一筆投資。</div>';
-        catContainer.innerHTML = empty;
-        detailContainer.innerHTML = empty;
+        catContainer.innerHTML = '<div class="empty-state">🐾 尚無資料，請先於「投入紀錄與管理」新增第一筆投資。</div>';
+      } else {
+        const catOrder = ['TW', 'US', 'FUND'];
+        const catMap = {};
+        catOrder.forEach(t => { catMap[t] = { type: t, count: 0, costTwd: 0, valTwd: 0 }; });
+        list.forEach(item => {
+          const t = catMap[item.assetType] ? item.assetType : 'TW';
+          catMap[t].count += 1;
+          catMap[t].costTwd += item.costTwd;
+          catMap[t].valTwd += item.valTwd;
+        });
+
+        const catRows = catOrder.filter(t => catMap[t].count > 0).map(t => {
+          const c = catMap[t];
+          const pnl = c.valTwd - c.costTwd;
+          const roi = c.costTwd > 0 ? (pnl / c.costTwd) * 100 : 0;
+          const share = grandTotalVal > 0 ? (c.valTwd / grandTotalVal) * 100 : 0;
+          const tagClass = t === 'US' ? 'tag-us' : (t === 'FUND' ? 'tag-fund' : 'tag-tw');
+          return `
+            <tr>
+              <td><span class="${tagClass}">${TYPE_LABELS[t]}</span></td>
+              <td><strong>${c.count}</strong> 檔</td>
+              <td>${fmtTwd(c.costTwd)}</td>
+              <td><strong>${fmtTwd(c.valTwd)}</strong></td>
+              <td class="${pnl >= 0 ? 'pos' : 'neg'}">${fmtTwd(pnl, true)}</td>
+              <td class="${roi >= 0 ? 'pos' : 'neg'}">${fmtRoiPct(roi)}</td>
+              <td>${share.toFixed(1)}%</td>
+            </tr>`;
+        }).join('');
+
+        const totalPnl = grandTotalVal - grandTotalCost;
+        const totalRoi = grandTotalCost > 0 ? (totalPnl / grandTotalCost) * 100 : 0;
+
+        catContainer.innerHTML = `
+          <table class="category-table">
+            <thead>
+              <tr>
+                <th>類別</th>
+                <th>標的檔數</th>
+                <th>總投入成本(NT$)</th>
+                <th>目前總市值(NT$)</th>
+                <th>未實現損益(NT$)</th>
+                <th>報酬率</th>
+                <th>市值佔比</th>
+              </tr>
+            </thead>
+            <tbody>${catRows}</tbody>
+            <tfoot>
+              <tr>
+                <td>合計</td>
+                <td>${list.length} 檔</td>
+                <td>${fmtTwd(grandTotalCost)}</td>
+                <td>${fmtTwd(grandTotalVal)}</td>
+                <td class="${totalPnl >= 0 ? 'pos' : 'neg'}">${fmtTwd(totalPnl, true)}</td>
+                <td class="${totalRoi >= 0 ? 'pos' : 'neg'}">${fmtRoiPct(totalRoi)}</td>
+                <td>100.0%</td>
+              </tr>
+            </tfoot>
+          </table>`;
+      }
+
+      // 2. 各標的統整明細（目前價格、前一天%、前一週%、近1月/1季/半年均價）與近一週新聞
+      const ms = STATE.marketSummary;
+      if (!ms || !Array.isArray(ms.items) || ms.items.length === 0) {
+        timeHint.textContent = '📑 尚未抓取歷史均價與近一週新聞，請點擊右側「更新行情與新聞」';
+        marketContainer.innerHTML = `
+          <div class="empty-state">
+            📊 尚未統計各標的均價與漲跌幅。<br><br>
+            <button class="btn btn-mint" onclick="handleRefreshMarketSummary()">🔄 立即抓取行情與近一週新聞</button>
+          </div>`;
+        newsContainer.innerHTML = '<div class="empty-state">無</div>';
         return;
       }
 
-      // 1. 依資產類別統整
-      const catOrder = ['TW', 'US', 'FUND'];
-      const catMap = {};
-      catOrder.forEach(t => { catMap[t] = { type: t, count: 0, costTwd: 0, valTwd: 0 }; });
-      list.forEach(item => {
-        const t = catMap[item.assetType] ? item.assetType : 'TW';
-        catMap[t].count += 1;
-        catMap[t].costTwd += item.costTwd;
-        catMap[t].valTwd += item.valTwd;
-      });
+      timeHint.textContent = `📑 行情與新聞更新時間：${ms.updatedAt || '--'}`;
 
-      const catRows = catOrder.filter(t => catMap[t].count > 0).map(t => {
-        const c = catMap[t];
-        const pnl = c.valTwd - c.costTwd;
-        const roi = c.costTwd > 0 ? (pnl / c.costTwd) * 100 : 0;
-        const share = grandTotalVal > 0 ? (c.valTwd / grandTotalVal) * 100 : 0;
-        const tagClass = t === 'US' ? 'tag-us' : (t === 'FUND' ? 'tag-fund' : 'tag-tw');
-        return `
-          <tr>
-            <td><span class="${tagClass}">${TYPE_LABELS[t]}</span></td>
-            <td><strong>${c.count}</strong> 檔</td>
-            <td>${fmtTwd(c.costTwd)}</td>
-            <td><strong>${fmtTwd(c.valTwd)}</strong></td>
-            <td class="${pnl >= 0 ? 'pos' : 'neg'}">${fmtTwd(pnl, true)}</td>
-            <td class="${roi >= 0 ? 'pos' : 'neg'}">${fmtRoiPct(roi)}</td>
-            <td>${share.toFixed(1)}%</td>
-          </tr>`;
-      }).join('');
-
-      const totalPnl = grandTotalVal - grandTotalCost;
-      const totalRoi = grandTotalCost > 0 ? (totalPnl / grandTotalCost) * 100 : 0;
-
-      catContainer.innerHTML = `
-        <table class="category-table">
-          <thead>
-            <tr>
-              <th>類別</th>
-              <th>標的檔數</th>
-              <th>總投入成本(NT$)</th>
-              <th>目前總市值(NT$)</th>
-              <th>未實現損益(NT$)</th>
-              <th>報酬率</th>
-              <th>市值佔比</th>
-            </tr>
-          </thead>
-          <tbody>${catRows}</tbody>
-          <tfoot>
-            <tr>
-              <td>合計</td>
-              <td>${list.length} 檔</td>
-              <td>${fmtTwd(grandTotalCost)}</td>
-              <td>${fmtTwd(grandTotalVal)}</td>
-              <td class="${totalPnl >= 0 ? 'pos' : 'neg'}">${fmtTwd(totalPnl, true)}</td>
-              <td class="${totalRoi >= 0 ? 'pos' : 'neg'}">${fmtRoiPct(totalRoi)}</td>
-              <td>100.0%</td>
-            </tr>
-          </tfoot>
-        </table>`;
-
-      // 2. 各標的完整統整明細
-      const { key, dir } = consolidatedSortState;
+      const { key, dir } = marketSortState;
       const mul = dir === 'asc' ? 1 : -1;
-      const sorted = list.slice().sort((a, b) => {
+      const sortedItems = ms.items.slice().sort((a, b) => {
         if (key === 'assetType') return (TYPE_LABELS[a.assetType] || a.assetType).localeCompare(TYPE_LABELS[b.assetType] || b.assetType, 'zh-Hant') * mul;
         if (key === 'displayName') return compareLabelZhNumEn(a.displayName, b.displayName) * mul;
-        if (key === 'currency') return a.currency.localeCompare(b.currency) * mul;
-        if (key === 'curPrice') {
-          if (a.curPrice === null && b.curPrice === null) return 0;
-          if (a.curPrice === null) return 1;
-          if (b.curPrice === null) return -1;
-          return (a.curPrice - b.curPrice) * mul;
-        }
-        return (a[key] - b[key]) * mul;
+        const va = a[key], vb = b[key];
+        if (va === null && vb === null) return 0;
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        return (Number(va) - Number(vb)) * mul;
       });
 
-      const detailRows = sorted.map(item => {
-        const typeTagClass = item.assetType === 'US' ? 'tag-us' : (item.assetType === 'FUND' ? 'tag-fund' : 'tag-tw');
-        const avgCostDisplay = item.avgCost > 0 ? `${item.currency} ${item.avgCost.toLocaleString(undefined, { maximumFractionDigits: 4 })}` : '-';
-        const priceDisplay = item.curPrice !== null ? `${item.currency} ${item.curPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}` : '<span style="color:var(--text-sub);">尚未查價</span>';
-        const usdNote = item.currency === 'USD' ? ` <small style="color:var(--text-sub);">(${fmtUsd(item.origVal)})</small>` : '';
-
+      const marketRows = sortedItems.map(item => {
+        const tagClass = item.assetType === 'US' ? 'tag-us' : (item.assetType === 'FUND' ? 'tag-fund' : 'tag-tw');
         return `
           <tr>
-            <td><span class="${typeTagClass}">${TYPE_LABELS[item.assetType] || item.assetType}</span></td>
+            <td><span class="${tagClass}">${TYPE_LABELS[item.assetType] || item.assetType}</span></td>
             <td><strong>${escapeHtml(item.displayName)}</strong></td>
-            <td>${escapeHtml(item.currency)}</td>
-            <td><strong>${fmtUnits(item.units, item.assetType, true)}</strong></td>
-            <td>${avgCostDisplay}</td>
-            <td>${priceDisplay}</td>
-            <td>${fmtTwd(item.costTwd)}</td>
-            <td><strong>${fmtTwd(item.valTwd)}</strong>${usdNote}</td>
-            <td class="${item.pnlTwd >= 0 ? 'pos' : 'neg'}">${fmtTwd(item.pnlTwd, true)}</td>
-            <td class="${item.roi >= 0 ? 'pos' : 'neg'}">${fmtRoiPct(item.roi)}</td>
-            <td>${item.sharePct.toFixed(1)}%</td>
+            <td><strong>${fmtPrice(item.curPrice, item.currency)}</strong></td>
+            ${fmtPctCell(item.chg1d)}
+            ${fmtPctCell(item.chg1w)}
+            <td>${fmtPrice(item.avg1m, item.currency)}</td>
+            <td>${fmtPrice(item.avg3m, item.currency)}</td>
+            <td>${fmtPrice(item.avg6m, item.currency)}</td>
           </tr>`;
       }).join('');
 
-      detailContainer.innerHTML = `
-        <table class="consolidated-table">
+      marketContainer.innerHTML = `
+        <table class="market-table">
           <thead>
             <tr>
-              ${consolidatedSortTh('assetType', '類別')}
-              ${consolidatedSortTh('displayName', '標的名稱')}
-              ${consolidatedSortTh('currency', '幣別')}
-              ${consolidatedSortTh('units', '目前單位數')}
-              ${consolidatedSortTh('avgCost', '平均成本(原幣)')}
-              ${consolidatedSortTh('curPrice', '目前價格(原幣)')}
-              ${consolidatedSortTh('costTwd', '總投入成本(NT$)')}
-              ${consolidatedSortTh('valTwd', '目前實際價值(NT$)')}
-              ${consolidatedSortTh('pnlTwd', '未實現損益(NT$)')}
-              ${consolidatedSortTh('roi', '報酬率')}
-              ${consolidatedSortTh('sharePct', '市值佔比')}
+              ${marketSortTh('assetType', '類別')}
+              ${marketSortTh('displayName', '標的名稱')}
+              ${marketSortTh('curPrice', '目前價格')}
+              ${marketSortTh('chg1d', '與前一天比較(%)')}
+              ${marketSortTh('chg1w', '與前一週比較(%)')}
+              ${marketSortTh('avg1m', '近1個月均價')}
+              ${marketSortTh('avg3m', '近1季均價')}
+              ${marketSortTh('avg6m', '近半年均價')}
             </tr>
           </thead>
-          <tbody>${detailRows}</tbody>
-          <tfoot>
-            <tr>
-              <td colspan="6">合計（共 ${list.length} 檔標的）</td>
-              <td>${fmtTwd(grandTotalCost)}</td>
-              <td>${fmtTwd(grandTotalVal)}</td>
-              <td class="${totalPnl >= 0 ? 'pos' : 'neg'}">${fmtTwd(totalPnl, true)}</td>
-              <td class="${totalRoi >= 0 ? 'pos' : 'neg'}">${fmtRoiPct(totalRoi)}</td>
-              <td>100.0%</td>
-            </tr>
-          </tfoot>
+          <tbody>${marketRows}</tbody>
         </table>`;
-    }
 
-    function copyConsolidatedReport() {
-      const { list, grandTotalCost, grandTotalVal, fx } = buildConsolidatedHoldings();
-      if (!list.length) return showToast('目前尚無資料可複製');
-      const totalPnl = grandTotalVal - grandTotalCost;
-      const totalRoi = grandTotalCost > 0 ? (totalPnl / grandTotalCost) * 100 : 0;
-
-      const lines = [
-        `🐷 小豬存股資料統整（${getTodayTW()}｜USD/TWD ${fx.toFixed(2)}）`,
-        `總投入成本：${fmtTwd(grandTotalCost)}`,
-        `目前總市值：${fmtTwd(grandTotalVal)}`,
-        `未實現損益：${fmtTwd(totalPnl, true)}（${fmtRoiPct(totalRoi)}）`,
-        '--------------------'
-      ];
-      list.slice().sort((a, b) => b.roi - a.roi).forEach(x => {
-        lines.push(`${x.displayName}｜報酬率 ${fmtRoiPct(x.roi)}｜損益 ${fmtTwd(x.pnlTwd, true)}｜市值 ${fmtTwd(x.valTwd)} (${x.sharePct.toFixed(1)}%)`);
-      });
-
-      const text = lines.join('\n');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast('已複製統整報表文字！')).catch(() => showToast('複製失敗，請手動選取'));
+      // 3. 近一週相關新聞
+      const newsGroups = Array.isArray(ms.newsBySymbol) ? ms.newsBySymbol.slice().sort((a, b) => compareLabelZhNumEn(a.displayName, b.displayName)) : [];
+      if (newsGroups.length === 0) {
+        newsContainer.innerHTML = '<div class="empty-state">無</div>';
       } else {
-        showToast('此瀏覽器不支援自動複製');
+        newsContainer.innerHTML = `<div class="news-grid">${newsGroups.map(g => {
+          const tagClass = g.assetType === 'US' ? 'tag-us' : (g.assetType === 'FUND' ? 'tag-fund' : 'tag-tw');
+          const hasNews = Array.isArray(g.news) && g.news.length > 0;
+          const bodyHtml = hasNews
+            ? `<ul class="news-list">${g.news.map(n => `
+                <li>
+                  <a href="${escapeAttr(n.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a>
+                  <div class="news-meta">${escapeHtml(n.source || '新聞來源')}${n.date ? ' ｜ ' + escapeHtml(n.date) : ''}</div>
+                </li>`).join('')}</ul>`
+            : '<div class="news-empty">無</div>';
+
+          return `
+            <div class="news-group">
+              <div class="news-group-head">
+                <span class="${tagClass}">${TYPE_LABELS[g.assetType] || g.assetType}</span>
+                <span>${escapeHtml(g.displayName)}</span>
+              </div>
+              ${bodyHtml}
+            </div>`;
+        }).join('')}</div>`;
       }
     }
 
