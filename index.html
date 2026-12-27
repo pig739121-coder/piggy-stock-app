@@ -308,6 +308,19 @@
     }
     .news-list a:hover { color: var(--coral-dark); text-decoration: underline; }
     .news-meta { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
+    .news-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+    .news-sym-tag {
+      background: #FFF1E4; color: var(--coral-dark); border: 1px solid #F0D2BA;
+      border-radius: 6px; padding: 1px 7px; font-size: 11px; font-weight: 800;
+    }
+    .news-insight-box {
+      margin-top: 14px; padding: 14px 16px; border-radius: 16px;
+      background: #FFF8F1; border: 1.5px solid var(--border-warm);
+      font-size: 13px; line-height: 1.7; color: var(--text-main);
+    }
+    .news-insight-title {
+      font-size: 14px; font-weight: 800; color: var(--coral-dark); margin-bottom: 6px;
+    }
 
     .empty-state { text-align: center; padding: 38px 16px; color: var(--text-sub); font-size: 14px; }
 
@@ -456,7 +469,7 @@
       </div>
     </div>
 
-    <!-- 分頁二：資料統整（均價、漲跌幅與近一週新聞） -->
+    <!-- 分頁二：資料統整（均價、漲跌幅與精選近一週新聞） -->
     <div id="tab3" class="hidden">
       <div class="tab2-toolbar">
         <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的漲跌幅、各期均價與近一週相關新聞</span>
@@ -482,7 +495,7 @@
 
       <div class="card">
         <div class="card-title">
-          <span>📰 近一週相關新聞 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（無新聞顯示「無」）</small></span>
+          <span>📰 近一週相關新聞 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（精選 5～7 則，無新聞顯示「無」）</small></span>
         </div>
         <div id="weeklyNewsContainer"></div>
       </div>
@@ -1451,7 +1464,7 @@
       return { list, grandTotalCost, grandTotalVal, fx };
     }
 
-    /* ==================== 分頁二：資料統整（類別彙總 + 6 欄行情均價 + 近一週新聞） ==================== */
+    /* ==================== 分頁二：資料統整（類別彙總 + 6 欄行情均價 + 精選新聞） ==================== */
 
     function toggleMarketSort(key) {
       if (marketSortState.key === key) {
@@ -1539,7 +1552,7 @@
           </table>`;
       }
 
-      // 2. 各標的統整明細（目前價格、前一天%、前一週%、近1月/1季/半年均價）與近一週新聞
+      // 2. 各標的統整明細（目前價格、前一天%、前一週%、近1月/1季/半年均價）
       const ms = STATE.marketSummary;
       if (!ms || !Array.isArray(ms.items) || ms.items.length === 0) {
         timeHint.textContent = '📑 尚未抓取歷史均價與近一週新聞，請點擊右側「更新行情與新聞」';
@@ -1598,31 +1611,34 @@
           <tbody>${marketRows}</tbody>
         </table>`;
 
-      // 3. 近一週相關新聞
-      const newsGroups = Array.isArray(ms.newsBySymbol) ? ms.newsBySymbol.slice().sort((a, b) => compareLabelZhNumEn(a.displayName, b.displayName)) : [];
-      if (newsGroups.length === 0) {
+      // 3. 精選 5~7 則近一週相關新聞、篩選原因與 200~300 字重點摘要
+      const topNews = Array.isArray(ms.topNews) ? ms.topNews : [];
+      if (topNews.length === 0) {
         newsContainer.innerHTML = '<div class="empty-state">無</div>';
       } else {
-        newsContainer.innerHTML = `<div class="news-grid">${newsGroups.map(g => {
-          const tagClass = g.assetType === 'US' ? 'tag-us' : (g.assetType === 'FUND' ? 'tag-fund' : 'tag-tw');
-          const hasNews = Array.isArray(g.news) && g.news.length > 0;
-          const bodyHtml = hasNews
-            ? `<ul class="news-list">${g.news.map(n => `
-                <li>
-                  <a href="${escapeAttr(n.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a>
-                  <div class="news-meta">${escapeHtml(n.source || '新聞來源')}${n.date ? ' ｜ ' + escapeHtml(n.date) : ''}</div>
-                </li>`).join('')}</ul>`
-            : '<div class="news-empty">無</div>';
+        const listHtml = `<ul class="news-list">${topNews.map((n, idx) => `
+          <li>
+            <div class="news-tags">
+              <span class="news-sym-tag">#${idx + 1}</span>
+              ${(n.symbols || []).map(s => `<span class="news-sym-tag">${escapeHtml(s)}</span>`).join('')}
+            </div>
+            <a href="${escapeAttr(n.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a>
+            <div class="news-meta">${escapeHtml(n.source || '新聞來源')}${n.date ? ' ｜ ' + escapeHtml(n.date) : ''}</div>
+          </li>`).join('')}</ul>`;
 
-          return `
-            <div class="news-group">
-              <div class="news-group-head">
-                <span class="${tagClass}">${TYPE_LABELS[g.assetType] || g.assetType}</span>
-                <span>${escapeHtml(g.displayName)}</span>
-              </div>
-              ${bodyHtml}
-            </div>`;
-        }).join('')}</div>`;
+        const reasonHtml = `
+          <div class="news-insight-box">
+            <div class="news-insight-title">💡 為什麼選這幾則新聞</div>
+            <div>${escapeHtml(ms.selectionReason || '無')}</div>
+          </div>`;
+
+        const summaryHtml = `
+          <div class="news-insight-box" style="background:#FFFDF9;">
+            <div class="news-insight-title">📝 本週重點摘要（200～300字）</div>
+            <div>${escapeHtml(ms.summary || '無')}</div>
+          </div>`;
+
+        newsContainer.innerHTML = listHtml + reasonHtml + summaryHtml;
       }
     }
 
