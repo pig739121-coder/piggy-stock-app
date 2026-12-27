@@ -219,7 +219,7 @@
     table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1140px; background: #fff; font-size: 13px; }
     table.summary-table { min-width: 840px; }
     table.category-table { min-width: 680px; }
-    table.market-table { min-width: 1020px; }
+    table.market-table { min-width: 960px; }
 
     thead th {
       position: sticky; top: 0; z-index: 3;
@@ -235,8 +235,12 @@
     th.sort-active .sort-icon { opacity: 1; color: var(--coral-dark); }
 
     tbody tr { height: 46px; }
+    table.market-table tbody tr { height: 52px; }
     tbody td { padding: 6px 10px; border-bottom: 1px solid #F7EBE0; vertical-align: middle; white-space: nowrap; }
     tbody tr:hover td { background: #FFFBF7; }
+
+    .price-pct-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.28; }
+    .price-pct-wrap .pct-sub { font-size: 11.5px; font-weight: 800; }
 
     tfoot td {
       position: sticky; bottom: 0; z-index: 3;
@@ -469,10 +473,10 @@
       </div>
     </div>
 
-    <!-- 分頁二：資料統整（均價比較 % 與精選近一週新聞） -->
+    <!-- 分頁二：資料統整（類別彙總、價格／均價與漲跌%、精選近一週新聞） -->
     <div id="tab3" class="hidden">
       <div class="tab2-toolbar">
-        <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的價格與各期均價漲跌比較(%)、近一週相關新聞</span>
+        <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的價格、各期均價與近一週相關新聞</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-mint" onclick="handleRefreshMarketSummary()">🔄 更新行情與新聞</button>
           <button type="button" class="btn btn-soft privacy-toggle-btn" onclick="toggleHideAmounts()">🙈 隱藏金額／單位數</button>
@@ -488,7 +492,7 @@
 
       <div class="card">
         <div class="card-title">
-          <span>📋 各標的統整明細 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（點表頭可排序；滑鼠移到均價 % 可看基準均價）</small></span>
+          <span>📋 各標的統整明細 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（點表頭可排序）</small></span>
         </div>
         <div class="table-wrap" id="marketDetailContainer"></div>
       </div>
@@ -647,7 +651,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // 選填：可直接把 GAS 部署網址貼在這裡（留空則用右上角 ⚙️ 設定並儲存在本機）
     const DEFAULT_GAS_URL = '';
 
     const STORAGE_KEYS = {
@@ -672,7 +675,7 @@
     let hideAmounts = false;
     let sortState = { key: 'date', dir: 'desc' };
     let holdingsSortState = { key: 'valTwd', dir: 'desc' };
-    let marketSortState = { key: 'chg1d', dir: 'desc' };
+    let marketSortState = { key: 'displayName', dir: 'asc' };
     let charts = { alloc: null, roi: null, trend: null, roiTrend: null };
 
     const YEAR_MIN = 2026;
@@ -857,12 +860,19 @@
       return currency ? `${currency} ${num}` : num;
     }
 
-    function fmtPctCell(val, refPrice, currency) {
-      if (val === null || val === undefined || isNaN(Number(val))) return '<td style="color:var(--text-sub);">-</td>';
-      const n = Number(val);
-      const cls = n >= 0 ? 'pos' : 'neg';
-      const tip = (refPrice && Number(refPrice) > 0) ? ` title="基準均價：${escapeAttr(fmtPrice(refPrice, currency))}"` : '';
-      return `<td class="${cls}"${tip}>${n >= 0 ? '+' : ''}${n.toFixed(2)}%</td>`;
+    function fmtPricePctCell(price, pct, currency, tipText) {
+      const hasPrice = price !== null && price !== undefined && Number(price) > 0;
+      const hasPct = pct !== null && pct !== undefined && !isNaN(Number(pct));
+      if (!hasPrice && !hasPct) return '<td style="color:var(--text-sub);">-</td>';
+      const priceText = hasPrice ? fmtPrice(price, currency) : '-';
+      let pctHtml = '';
+      if (hasPct) {
+        const n = Number(pct);
+        const cls = n >= 0 ? 'pos' : 'neg';
+        pctHtml = `<span class="pct-sub ${cls}">(${n >= 0 ? '+' : ''}${n.toFixed(2)}%)</span>`;
+      }
+      const tip = tipText ? ` title="${escapeAttr(tipText)}"` : '';
+      return `<td${tip}><div class="price-pct-wrap"><span>${escapeHtml(priceText)}</span>${pctHtml}</div></td>`;
     }
 
     function formatSymbolLabel(sym, cn) {
@@ -1410,7 +1420,7 @@
     }
 
     function handleRefreshMarketSummary() {
-      runServer('refreshMarketSummary', [], '📊 正在抓取過去一年歷史均價與近一週新聞（約需 15～20 秒）...', '已完成市場統整與新聞更新！');
+      runServer('refreshMarketSummary', [], '📊 正在抓取近一年歷史均價與近一週新聞（約需 15～20 秒）...', '已完成市場統整與新聞更新！');
     }
 
     function openFxModal() {
@@ -1466,7 +1476,7 @@
       return { list, grandTotalCost, grandTotalVal, fx };
     }
 
-    /* ==================== 分頁二：資料統整（類別彙總 + 7 欄價格與各期均價比較 + 精選新聞） ==================== */
+    /* ==================== 分頁二：資料統整（類別彙總 + 7 欄價格／均價與漲跌% + 精選新聞） ==================== */
 
     function toggleMarketSort(key) {
       if (marketSortState.key === key) {
@@ -1554,13 +1564,13 @@
           </table>`;
       }
 
-      // 2. 各標的統整明細（目前價格 + 前一天/近一週/近1月/1季/半年/一年均價比較 %）
+      // 2. 各標的統整明細（表頭不顯示括號文字，格內顯示價格與漲跌百分比）
       const ms = STATE.marketSummary;
       if (!ms || !Array.isArray(ms.items) || ms.items.length === 0) {
         timeHint.textContent = '📑 尚未抓取歷史均價與近一週新聞，請點擊右側「更新行情與新聞」';
         marketContainer.innerHTML = `
           <div class="empty-state">
-            📊 尚未統計各標的均價與漲跌比較。<br><br>
+            📊 尚未統計各標的均價與漲跌幅。<br><br>
             <button class="btn btn-mint" onclick="handleRefreshMarketSummary()">🔄 立即抓取行情與近一週新聞</button>
           </div>`;
         newsContainer.innerHTML = '<div class="empty-state">無</div>';
@@ -1575,8 +1585,8 @@
         if (key === 'assetType') return (TYPE_LABELS[a.assetType] || a.assetType).localeCompare(TYPE_LABELS[b.assetType] || b.assetType, 'zh-Hant') * mul;
         if (key === 'displayName') return compareLabelZhNumEn(a.displayName, b.displayName) * mul;
         const va = a[key], vb = b[key];
-        const aMissing = (va === null || va === undefined || isNaN(Number(va)));
-        const bMissing = (vb === null || vb === undefined || isNaN(Number(vb)));
+        const aMissing = (va === null || va === undefined);
+        const bMissing = (vb === null || vb === undefined);
         if (aMissing && bMissing) return 0;
         if (aMissing) return 1;
         if (bMissing) return -1;
@@ -1585,17 +1595,20 @@
 
       const marketRows = sortedItems.map(item => {
         const tagClass = item.assetType === 'US' ? 'tag-us' : (item.assetType === 'FUND' ? 'tag-fund' : 'tag-tw');
+        const weekTip = (item.prevWeekPrice && Number(item.prevWeekPrice) > 0)
+          ? `7 天前價格：${fmtPrice(item.prevWeekPrice, item.currency)}`
+          : '';
         return `
           <tr>
             <td><span class="${tagClass}">${TYPE_LABELS[item.assetType] || item.assetType}</span></td>
             <td><strong>${escapeHtml(item.displayName)}</strong></td>
             <td><strong>${fmtPrice(item.curPrice, item.currency)}</strong></td>
-            ${fmtPctCell(item.chg1d)}
-            ${fmtPctCell(item.chg1w)}
-            ${fmtPctCell(item.diff1m, item.avg1m, item.currency)}
-            ${fmtPctCell(item.diff3m, item.avg3m, item.currency)}
-            ${fmtPctCell(item.diff6m, item.avg6m, item.currency)}
-            ${fmtPctCell(item.diff1y, item.avg1y, item.currency)}
+            ${fmtPricePctCell(item.prevDayPrice, item.chg1d, item.currency)}
+            ${fmtPricePctCell(item.avg1w, item.chg1w, item.currency, weekTip)}
+            ${fmtPricePctCell(item.avg1m, item.diff1m, item.currency)}
+            ${fmtPricePctCell(item.avg3m, item.diff3m, item.currency)}
+            ${fmtPricePctCell(item.avg6m, item.diff6m, item.currency)}
+            ${fmtPricePctCell(item.avg1y, item.diff1y, item.currency)}
           </tr>`;
       }).join('');
 
@@ -1606,12 +1619,12 @@
               ${marketSortTh('assetType', '類別')}
               ${marketSortTh('displayName', '標的名稱')}
               ${marketSortTh('curPrice', '目前價格')}
-              ${marketSortTh('chg1d', '與前一天比較(%)')}
-              ${marketSortTh('chg1w', '與近一週比較(%)')}
-              ${marketSortTh('diff1m', '與近1個月均價比較(%)')}
-              ${marketSortTh('diff3m', '與近1季均價比較(%)')}
-              ${marketSortTh('diff6m', '與近半年均價比較(%)')}
-              ${marketSortTh('diff1y', '與近一年均價比較(%)')}
+              ${marketSortTh('prevDayPrice', '前一天價格')}
+              ${marketSortTh('avg1w', '近一週均價')}
+              ${marketSortTh('avg1m', '近一個月均價')}
+              ${marketSortTh('avg3m', '近一季均價')}
+              ${marketSortTh('avg6m', '近半年均價')}
+              ${marketSortTh('avg1y', '近一年均價')}
             </tr>
           </thead>
           <tbody>${marketRows}</tbody>
