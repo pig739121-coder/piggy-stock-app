@@ -219,7 +219,7 @@
     table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1140px; background: #fff; font-size: 13px; }
     table.summary-table { min-width: 840px; }
     table.category-table { min-width: 680px; }
-    table.market-table { min-width: 780px; }
+    table.market-table { min-width: 1020px; }
 
     thead th {
       position: sticky; top: 0; z-index: 3;
@@ -469,10 +469,10 @@
       </div>
     </div>
 
-    <!-- 分頁二：資料統整（均價、漲跌幅與精選近一週新聞） -->
+    <!-- 分頁二：資料統整（均價比較 % 與精選近一週新聞） -->
     <div id="tab3" class="hidden">
       <div class="tab2-toolbar">
-        <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的漲跌幅、各期均價與近一週相關新聞</span>
+        <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的價格與各期均價漲跌比較(%)、近一週相關新聞</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-mint" onclick="handleRefreshMarketSummary()">🔄 更新行情與新聞</button>
           <button type="button" class="btn btn-soft privacy-toggle-btn" onclick="toggleHideAmounts()">🙈 隱藏金額／單位數</button>
@@ -488,7 +488,7 @@
 
       <div class="card">
         <div class="card-title">
-          <span>📋 各標的統整明細 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（點表頭可排序）</small></span>
+          <span>📋 各標的統整明細 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（點表頭可排序；滑鼠移到均價 % 可看基準均價）</small></span>
         </div>
         <div class="table-wrap" id="marketDetailContainer"></div>
       </div>
@@ -647,6 +647,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    // 選填：可直接把 GAS 部署網址貼在這裡（留空則用右上角 ⚙️ 設定並儲存在本機）
     const DEFAULT_GAS_URL = '';
 
     const STORAGE_KEYS = {
@@ -856,11 +857,12 @@
       return currency ? `${currency} ${num}` : num;
     }
 
-    function fmtPctCell(val) {
+    function fmtPctCell(val, refPrice, currency) {
       if (val === null || val === undefined || isNaN(Number(val))) return '<td style="color:var(--text-sub);">-</td>';
       const n = Number(val);
       const cls = n >= 0 ? 'pos' : 'neg';
-      return `<td class="${cls}">${n >= 0 ? '+' : ''}${n.toFixed(2)}%</td>`;
+      const tip = (refPrice && Number(refPrice) > 0) ? ` title="基準均價：${escapeAttr(fmtPrice(refPrice, currency))}"` : '';
+      return `<td class="${cls}"${tip}>${n >= 0 ? '+' : ''}${n.toFixed(2)}%</td>`;
     }
 
     function formatSymbolLabel(sym, cn) {
@@ -1408,7 +1410,7 @@
     }
 
     function handleRefreshMarketSummary() {
-      runServer('refreshMarketSummary', [], '📊 正在抓取各標的歷史均價與近一週新聞（約需 10～15 秒）...', '已完成市場統整與新聞更新！');
+      runServer('refreshMarketSummary', [], '📊 正在抓取過去一年歷史均價與近一週新聞（約需 15～20 秒）...', '已完成市場統整與新聞更新！');
     }
 
     function openFxModal() {
@@ -1464,7 +1466,7 @@
       return { list, grandTotalCost, grandTotalVal, fx };
     }
 
-    /* ==================== 分頁二：資料統整（類別彙總 + 6 欄行情均價 + 精選新聞） ==================== */
+    /* ==================== 分頁二：資料統整（類別彙總 + 7 欄價格與各期均價比較 + 精選新聞） ==================== */
 
     function toggleMarketSort(key) {
       if (marketSortState.key === key) {
@@ -1552,13 +1554,13 @@
           </table>`;
       }
 
-      // 2. 各標的統整明細（目前價格、前一天%、前一週%、近1月/1季/半年均價）
+      // 2. 各標的統整明細（目前價格 + 前一天/近一週/近1月/1季/半年/一年均價比較 %）
       const ms = STATE.marketSummary;
       if (!ms || !Array.isArray(ms.items) || ms.items.length === 0) {
         timeHint.textContent = '📑 尚未抓取歷史均價與近一週新聞，請點擊右側「更新行情與新聞」';
         marketContainer.innerHTML = `
           <div class="empty-state">
-            📊 尚未統計各標的均價與漲跌幅。<br><br>
+            📊 尚未統計各標的均價與漲跌比較。<br><br>
             <button class="btn btn-mint" onclick="handleRefreshMarketSummary()">🔄 立即抓取行情與近一週新聞</button>
           </div>`;
         newsContainer.innerHTML = '<div class="empty-state">無</div>';
@@ -1573,9 +1575,11 @@
         if (key === 'assetType') return (TYPE_LABELS[a.assetType] || a.assetType).localeCompare(TYPE_LABELS[b.assetType] || b.assetType, 'zh-Hant') * mul;
         if (key === 'displayName') return compareLabelZhNumEn(a.displayName, b.displayName) * mul;
         const va = a[key], vb = b[key];
-        if (va === null && vb === null) return 0;
-        if (va === null) return 1;
-        if (vb === null) return -1;
+        const aMissing = (va === null || va === undefined || isNaN(Number(va)));
+        const bMissing = (vb === null || vb === undefined || isNaN(Number(vb)));
+        if (aMissing && bMissing) return 0;
+        if (aMissing) return 1;
+        if (bMissing) return -1;
         return (Number(va) - Number(vb)) * mul;
       });
 
@@ -1588,9 +1592,10 @@
             <td><strong>${fmtPrice(item.curPrice, item.currency)}</strong></td>
             ${fmtPctCell(item.chg1d)}
             ${fmtPctCell(item.chg1w)}
-            <td>${fmtPrice(item.avg1m, item.currency)}</td>
-            <td>${fmtPrice(item.avg3m, item.currency)}</td>
-            <td>${fmtPrice(item.avg6m, item.currency)}</td>
+            ${fmtPctCell(item.diff1m, item.avg1m, item.currency)}
+            ${fmtPctCell(item.diff3m, item.avg3m, item.currency)}
+            ${fmtPctCell(item.diff6m, item.avg6m, item.currency)}
+            ${fmtPctCell(item.diff1y, item.avg1y, item.currency)}
           </tr>`;
       }).join('');
 
@@ -1602,10 +1607,11 @@
               ${marketSortTh('displayName', '標的名稱')}
               ${marketSortTh('curPrice', '目前價格')}
               ${marketSortTh('chg1d', '與前一天比較(%)')}
-              ${marketSortTh('chg1w', '與前一週比較(%)')}
-              ${marketSortTh('avg1m', '近1個月均價')}
-              ${marketSortTh('avg3m', '近1季均價')}
-              ${marketSortTh('avg6m', '近半年均價')}
+              ${marketSortTh('chg1w', '與近一週比較(%)')}
+              ${marketSortTh('diff1m', '與近1個月均價比較(%)')}
+              ${marketSortTh('diff3m', '與近1季均價比較(%)')}
+              ${marketSortTh('diff6m', '與近半年均價比較(%)')}
+              ${marketSortTh('diff1y', '與近一年均價比較(%)')}
             </tr>
           </thead>
           <tbody>${marketRows}</tbody>
