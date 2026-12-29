@@ -1636,23 +1636,41 @@
     }
 
     function getYearSubHint(yearVal, count) {
-      if (yearVal === 'ALL') return `（全部年份每月 1、15 日｜共 ${count} 筆統計點）`;
-      return count > 0 ? `（${yearVal} 年每月 1、15 日｜已統計 ${count} / 24 點）` : `（${yearVal} 年尚無統計紀錄）`;
+      if (yearVal === 'ALL') return `（全部年份每月 1、15 日＋最新｜共 ${count} 筆統計點）`;
+      return count > 0 ? `（${yearVal} 年每月 1、15 日＋最新｜已統計 ${count} / 24 點）` : `（${yearVal} 年尚無統計紀錄）`;
     }
 
     function getPeriodicSeriesByYear(yearVal) {
       const snaps = STATE.snapshots || [];
+      const todayStr = getTodayTW();
+      const todayYear = todayStr.slice(0, 4);
+
+      let curCost = 0, curVal = 0;
+      STATE.transactions.forEach(tx => {
+        curCost += getTxCostTwd(tx);
+        curVal += getTxMarketTwd(tx);
+      });
+      const hasLive = STATE.transactions.length > 0;
+      const curRoi = curCost > 0 ? Number((((curVal - curCost) / curCost) * 100).toFixed(2)) : 0;
+
       if (yearVal === 'ALL') {
-        const list = snaps.length ? snaps : [{ date: '2026-01-01', invested: null, marketValue: null, roi: null }];
-        return {
-          labels: list.map(s => s.date.endsWith('-01') ? s.date.replace(/-/g, '/') : ''),
-          fullDates: list.map(s => s.date),
-          invested: list.map(s => s.invested),
-          marketValue: list.map(s => s.marketValue),
-          roi: list.map(s => s.roi),
-          count: snaps.length
-        };
+        const list = snaps.length ? snaps.slice() : [{ date: '2026-01-01', invested: null, marketValue: null, roi: null }];
+        const labels = list.map(s => s.date.endsWith('-01') ? s.date.replace(/-/g, '/') : '');
+        const fullDates = list.map(s => s.date);
+        const invested = list.map(s => s.invested);
+        const marketValue = list.map(s => s.marketValue);
+        const roi = list.map(s => s.roi);
+
+        if (hasLive) {
+          labels.push('最新');
+          fullDates.push(`${todayStr}（最新）`);
+          invested.push(Math.round(curCost));
+          marketValue.push(Math.round(curVal));
+          roi.push(curRoi);
+        }
+        return { labels, fullDates, invested, marketValue, roi, count: snaps.length };
       }
+
       const snapMap = {};
       snaps.forEach(s => { snapMap[s.date] = s; });
       const labels = [], fullDates = [], invested = [], marketValue = [], roi = [];
@@ -1669,6 +1687,15 @@
           else { invested.push(null); marketValue.push(null); roi.push(null); }
         });
       }
+
+      if (yearVal === todayYear && hasLive) {
+        labels.push('最新');
+        fullDates.push(`${todayStr}（最新）`);
+        invested.push(Math.round(curCost));
+        marketValue.push(Math.round(curVal));
+        roi.push(curRoi);
+      }
+
       return { labels, fullDates, invested, marketValue, roi, count };
     }
 
@@ -1683,8 +1710,8 @@
         data: {
           labels: series.labels,
           datasets: [
-            { label: '目前投入資金 (NT$)', data: series.invested, borderColor: '#F5B841', backgroundColor: 'rgba(245, 184, 65, 0.12)', pointBackgroundColor: '#F5B841', pointBorderColor: '#FFFDFB', pointBorderWidth: 2, pointRadius: 5, borderWidth: 2.5, tension: 0.2 },
-            { label: '目前實際金額 (NT$)', data: series.marketValue, borderColor: '#5BB995', backgroundColor: 'rgba(91, 185, 149, 0.15)', pointBackgroundColor: '#5BB995', pointBorderColor: '#FFFDFB', pointBorderWidth: 2, pointRadius: 5, borderWidth: 3, fill: true, tension: 0.2 }
+            { label: '目前投入資金 (NT$)', data: series.invested, borderColor: '#F5B841', backgroundColor: 'rgba(245, 184, 65, 0.12)', pointRadius: 0, pointHoverRadius: 5, borderWidth: 2.5, tension: 0.2, spanGaps: true },
+            { label: '目前實際金額 (NT$)', data: series.marketValue, borderColor: '#5BB995', backgroundColor: 'rgba(91, 185, 149, 0.15)', pointRadius: 0, pointHoverRadius: 5, borderWidth: 3, fill: true, tension: 0.2, spanGaps: true }
           ]
         },
         options: {
@@ -1718,8 +1745,7 @@
           labels: series.labels,
           datasets: [{
             label: '累積報酬率 (%)', data: series.roi, borderColor: '#FF705B', backgroundColor: 'rgba(255, 112, 91, 0.12)',
-            pointBackgroundColor: series.roi.map(v => v === null ? 'transparent' : (v >= 0 ? '#2E9A70' : '#E05252')),
-            pointBorderColor: '#FFFDFB', pointBorderWidth: 2, pointRadius: 5, borderWidth: 2.5, fill: true, tension: 0.2
+            pointRadius: 0, pointHoverRadius: 5, borderWidth: 2.5, fill: true, tension: 0.2, spanGaps: true
           }]
         },
         options: {
