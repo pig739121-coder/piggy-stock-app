@@ -89,7 +89,6 @@
     .btn-edit { background: #FFF0D4; color: #8F5C00; padding: 5px 10px; border-radius: 10px; font-size: 12px; }
     .btn-edit:hover { background: #FFE3B0; }
 
-    /* 上方三顆分頁切換列 */
     .tabs {
       display: flex; gap: 8px; margin-bottom: 18px;
       background: rgba(255, 255, 255, 0.82);
@@ -277,7 +276,7 @@
 
     .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; margin-bottom: 18px; }
     .chart-box { position: relative; height: 480px; }
-    .roi-chart-box { position: relative; height: 310px; }
+    .roi-chart-box { position: relative; height: 280px; }
     .trend-box { position: relative; height: 340px; }
     .roi-trend-box { position: relative; height: 300px; }
 
@@ -289,22 +288,10 @@
     .roi-item-name { display: inline-flex; align-items: center; gap: 7px; }
     .roi-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(74, 59, 50, 0.15); }
 
-    /* 近一週新聞區塊樣式 */
-    .news-grid { display: grid; gap: 12px; }
-    .news-group {
-      background: #FFFBF7;
-      border: 1.5px solid var(--border-warm);
-      border-radius: 16px;
-      padding: 13px 15px;
-    }
-    .news-group-head {
-      display: flex; align-items: center; gap: 8px;
-      margin-bottom: 8px; font-size: 14px; font-weight: 800;
-    }
-    .news-empty { font-size: 13px; color: var(--text-sub); padding-left: 4px; }
+    /* 新聞與匯率卡片樣式 */
     .news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .news-list li {
-      padding: 8px 10px; border-radius: 10px; background: #fff;
+      padding: 10px 12px; border-radius: 12px; background: #fff;
       border: 1px solid #F5E6D8; font-size: 13px; line-height: 1.45;
     }
     .news-list a {
@@ -325,6 +312,16 @@
     .news-insight-title {
       font-size: 14px; font-weight: 800; color: var(--coral-dark); margin-bottom: 6px;
     }
+
+    .fx-summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+    }
+    .fx-box {
+      background: #FFF9F3; border: 1.5px solid var(--border-warm);
+      border-radius: 16px; padding: 12px 14px;
+    }
+    .fx-box-label { font-size: 12px; color: var(--text-sub); font-weight: 700; }
+    .fx-box-val { font-size: 20px; font-weight: 900; margin-top: 4px; }
 
     .empty-state { text-align: center; padding: 38px 16px; color: var(--text-sub); font-size: 14px; }
 
@@ -381,7 +378,7 @@
         <div class="brand-icon">🐷</div>
         <div>
           <h1>小豬存股儀表板</h1>
-          <small>📱 PWA 獨立版 ｜ ☁️ Google Sheets 雲端同步 ｜ 每日 18:00 更新</small>
+          <small>📱 PWA 獨立版 ｜ ☁️ Google Sheets 雲端同步 ｜ 每日 20:00 更新</small>
         </div>
       </div>
       <div class="header-meta">
@@ -390,7 +387,7 @@
           💱 USD/TWD: <strong id="fxVal">--</strong>
         </span>
         <span class="pill">🔄 <span id="lastUpdateText">--</span></span>
-        <button class="btn btn-mint" onclick="handleRefreshAll()">✨ 更新報價</button>
+        <button class="btn btn-mint" onclick="handleRefreshAllAndSummary()">✨ 更新報價與新聞</button>
         <button class="btn btn-soft" onclick="openApiModal()" title="設定後端 GAS API 網址與密碼">⚙️</button>
       </div>
     </div>
@@ -473,14 +470,11 @@
       </div>
     </div>
 
-    <!-- 分頁二：資料統整（類別彙總、價格／均價與漲跌%、精選近一週新聞） -->
+    <!-- 分頁二：資料統整 -->
     <div id="tab3" class="hidden">
       <div class="tab2-toolbar">
-        <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的價格、各期均價與近一週相關新聞</span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-mint" onclick="handleRefreshMarketSummary()">🔄 更新行情與新聞</button>
-          <button type="button" class="btn btn-soft privacy-toggle-btn" onclick="toggleHideAmounts()">🙈 隱藏金額／單位數</button>
-        </div>
+        <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的價格、各期均價、匯率與最新新聞</span>
+        <button type="button" class="btn btn-soft privacy-toggle-btn" onclick="toggleHideAmounts()">🙈 隱藏金額／單位數</button>
       </div>
 
       <div class="card">
@@ -499,9 +493,23 @@
 
       <div class="card">
         <div class="card-title">
-          <span>📰 近一週相關新聞 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（精選 5～7 則，無新聞顯示「無」）</small></span>
+          <span>📰 近一週相關新聞 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（精選 5 則，無新聞顯示「無」）</small></span>
         </div>
         <div id="weeklyNewsContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>💱 美元對台幣匯率（USD/TWD）</span>
+        </div>
+        <div id="fxSummaryContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>⚡ 過去 24 小時最新重要新聞與市場焦點</span>
+        </div>
+        <div id="news24hContainer"></div>
       </div>
     </div>
 
@@ -1411,16 +1419,12 @@
       runServer('refreshSingleQuote', [symbol], `🔍 查詢 ${name} 最新報價中...`, `已重新查詢 ${name} 報價`);
     }
 
-    function handleRefreshAll() {
-      runServer('refreshAllPrices', [], '✨ 更新全部最新報價中...', '已完成報價更新！');
+    function handleRefreshAllAndSummary() {
+      runServer('refreshAllAndSummary', [], '✨ 正在同步最新報價、均價、匯率與新聞（約需 15～20 秒）...', '已完成報價、行情與新聞更新！');
     }
 
     function handleRebuildSnapshots() {
       runServer('rebuildPeriodicSnapshots', [], '📅 正在抓取歷史股價與淨值並統計 2026/01 起（每月 1、15 日）快照...', '已完成 1、15 日趨勢與報酬率統計！');
-    }
-
-    function handleRefreshMarketSummary() {
-      runServer('refreshMarketSummary', [], '📊 正在抓取近一年歷史均價與近一週新聞（約需 15～20 秒）...', '已完成市場統整與新聞更新！');
     }
 
     function openFxModal() {
@@ -1476,7 +1480,7 @@
       return { list, grandTotalCost, grandTotalVal, fx };
     }
 
-    /* ==================== 分頁二：資料統整（類別彙總 + 7 欄價格／均價與漲跌% + 精選新聞） ==================== */
+    /* ==================== 分頁二：資料統整 ==================== */
 
     function toggleMarketSort(key) {
       if (marketSortState.key === key) {
@@ -1497,6 +1501,8 @@
       const catContainer = document.getElementById('categorySummaryContainer');
       const marketContainer = document.getElementById('marketDetailContainer');
       const newsContainer = document.getElementById('weeklyNewsContainer');
+      const fxContainer = document.getElementById('fxSummaryContainer');
+      const news24hContainer = document.getElementById('news24hContainer');
       const timeHint = document.getElementById('marketSummaryTimeHint');
 
       const { list, grandTotalCost, grandTotalVal } = buildConsolidatedHoldings();
@@ -1564,21 +1570,23 @@
           </table>`;
       }
 
-      // 2. 各標的統整明細（表頭不顯示括號文字，格內顯示價格與漲跌百分比）
       const ms = STATE.marketSummary;
       if (!ms || !Array.isArray(ms.items) || ms.items.length === 0) {
-        timeHint.textContent = '📑 尚未抓取歷史均價與近一週新聞，請點擊右側「更新行情與新聞」';
+        timeHint.textContent = '📑 尚未抓取歷史均價與新聞，請點擊上方「✨ 更新報價與新聞」';
         marketContainer.innerHTML = `
           <div class="empty-state">
             📊 尚未統計各標的均價與漲跌幅。<br><br>
-            <button class="btn btn-mint" onclick="handleRefreshMarketSummary()">🔄 立即抓取行情與近一週新聞</button>
+            <button class="btn btn-mint" onclick="handleRefreshAllAndSummary()">✨ 立即更新報價與新聞</button>
           </div>`;
         newsContainer.innerHTML = '<div class="empty-state">無</div>';
+        fxContainer.innerHTML = `<div class="empty-state">目前匯率：${Number(STATE.exchangeRate).toFixed(4)}（請按上方更新取得前日變動）</div>`;
+        news24hContainer.innerHTML = '<div class="empty-state">無</div>';
         return;
       }
 
-      timeHint.textContent = `📑 行情與新聞更新時間：${ms.updatedAt || '--'}`;
+      timeHint.textContent = `📑 行情、匯率與新聞更新時間：${ms.updatedAt || '--'}`;
 
+      // 2. 各標的統整明細
       const { key, dir } = marketSortState;
       const mul = dir === 'asc' ? 1 : -1;
       const sortedItems = ms.items.slice().sort((a, b) => {
@@ -1630,8 +1638,8 @@
           <tbody>${marketRows}</tbody>
         </table>`;
 
-      // 3. 精選 5~7 則近一週相關新聞、篩選原因與 200~300 字重點摘要
-      const topNews = Array.isArray(ms.topNews) ? ms.topNews : [];
+      // 3. 近一週相關新聞（精選 5 則）與 100~500 字重點摘要
+      const topNews = Array.isArray(ms.topNews) ? ms.topNews.slice(0, 5) : [];
       if (topNews.length === 0) {
         newsContainer.innerHTML = '<div class="empty-state">無</div>';
       } else {
@@ -1653,11 +1661,53 @@
 
         const summaryHtml = `
           <div class="news-insight-box" style="background:#FFFDF9;">
-            <div class="news-insight-title">📝 本週重點摘要（200～300字）</div>
+            <div class="news-insight-title">📝 本週重點摘要（100～500字）</div>
             <div>${escapeHtml(ms.summary || '無')}</div>
           </div>`;
 
         newsContainer.innerHTML = listHtml + reasonHtml + summaryHtml;
+      }
+
+      // 4. 美元對台幣匯率（USD/TWD）
+      const fxInfo = ms.fxSummary;
+      if (fxInfo && fxInfo.current > 0) {
+        const diffCls = fxInfo.diff === null ? '' : (fxInfo.diff >= 0 ? 'pos' : 'neg');
+        const diffText = fxInfo.diff === null
+          ? '-'
+          : `${fxInfo.diff >= 0 ? '+' : ''}${fxInfo.diff.toFixed(4)} (${fxInfo.diffPct >= 0 ? '+' : ''}${fxInfo.diffPct.toFixed(2)}%)`;
+        fxContainer.innerHTML = `
+          <div class="fx-summary-grid">
+            <div class="fx-box">
+              <div class="fx-box-label">最新匯率 ${fxInfo.curDate ? '(' + escapeHtml(fxInfo.curDate) + ')' : ''}</div>
+              <div class="fx-box-val">${fxInfo.current.toFixed(4)}</div>
+            </div>
+            <div class="fx-box">
+              <div class="fx-box-label">前一日匯率 ${fxInfo.prevDate ? '(' + escapeHtml(fxInfo.prevDate) + ')' : ''}</div>
+              <div class="fx-box-val">${fxInfo.prev ? fxInfo.prev.toFixed(4) : '-'}</div>
+            </div>
+            <div class="fx-box">
+              <div class="fx-box-label">單日變動</div>
+              <div class="fx-box-val ${diffCls}" style="font-size:17px;">${diffText}</div>
+            </div>
+          </div>`;
+      } else {
+        fxContainer.innerHTML = `<div class="empty-state">目前匯率：${Number(STATE.exchangeRate).toFixed(4)}</div>`;
+      }
+
+      // 5. 過去 24 小時最新重要新聞與市場焦點
+      const news24h = Array.isArray(ms.news24h) ? ms.news24h : [];
+      if (news24h.length === 0) {
+        news24hContainer.innerHTML = '<div class="empty-state">過去 24 小時內無新增相關重要新聞</div>';
+      } else {
+        news24hContainer.innerHTML = `<ul class="news-list">${news24h.map((n, idx) => `
+          <li>
+            <div class="news-tags">
+              <span class="news-sym-tag">24H #${idx + 1}</span>
+              ${(n.symbols || []).map(s => `<span class="news-sym-tag">${escapeHtml(s)}</span>`).join('')}
+            </div>
+            <a href="${escapeAttr(n.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a>
+            <div class="news-meta">${escapeHtml(n.source || '新聞來源')}${n.date ? ' ｜ ' + escapeHtml(n.date) : ''}</div>
+          </li>`).join('')}</ul>`;
       }
     }
 
@@ -1744,6 +1794,7 @@
         x.color = getRoiSliceColor(x.roi, maxPos, maxNeg, posItems.length, negItems.length);
       });
 
+      // 已移除側邊長方形圖例，僅保留圓餅圖與下方圓點明細
       if (charts.roi) charts.roi.destroy();
       charts.roi = new Chart(document.getElementById('roiChart'), {
         type: 'pie',
@@ -1759,10 +1810,7 @@
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: {
-              position: isMobile ? 'bottom' : 'right',
-              labels: { font: { size: 11 } }
-            },
+            legend: { display: false },
             tooltip: {
               callbacks: {
                 label: ctx => {
