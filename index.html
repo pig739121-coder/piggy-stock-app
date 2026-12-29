@@ -279,6 +279,7 @@
     .roi-chart-box { position: relative; height: 280px; }
     .trend-box { position: relative; height: 340px; }
     .roi-trend-box { position: relative; height: 300px; }
+    .fx-chart-box { position: relative; height: 280px; margin-top: 14px; }
 
     .roi-list { margin-top: 12px; display: grid; gap: 6px; max-height: 240px; overflow-y: auto; }
     .roi-item {
@@ -314,14 +315,15 @@
     }
 
     .fx-summary-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px;
     }
     .fx-box {
       background: #FFF9F3; border: 1.5px solid var(--border-warm);
       border-radius: 16px; padding: 12px 14px;
     }
     .fx-box-label { font-size: 12px; color: var(--text-sub); font-weight: 700; }
-    .fx-box-val { font-size: 20px; font-weight: 900; margin-top: 4px; }
+    .fx-box-val { font-size: 18px; font-weight: 900; margin-top: 4px; }
+    .fx-pct { font-size: 13px; font-weight: 800; margin-left: 3px; }
 
     .empty-state { text-align: center; padding: 38px 16px; color: var(--text-sub); font-size: 14px; }
 
@@ -500,14 +502,14 @@
 
       <div class="card">
         <div class="card-title">
-          <span>💱 美元對台幣匯率（USD/TWD）</span>
+          <span>💱 美元對台幣匯率（USD/TWD） <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（含週線／月線／季線／年線）</small></span>
         </div>
         <div id="fxSummaryContainer"></div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>⚡ 過去 24 小時最新重要新聞與市場焦點</span>
+          <span>⚡ 過去 24 小時最新重要新聞與市場焦點 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（全球與台灣重大金融）</small></span>
         </div>
         <div id="news24hContainer"></div>
       </div>
@@ -684,7 +686,7 @@
     let sortState = { key: 'date', dir: 'desc' };
     let holdingsSortState = { key: 'valTwd', dir: 'desc' };
     let marketSortState = { key: 'displayName', dir: 'asc' };
-    let charts = { alloc: null, roi: null, trend: null, roiTrend: null };
+    let charts = { alloc: null, roi: null, trend: null, roiTrend: null, fxTrend: null };
 
     const YEAR_MIN = 2026;
     const YEAR_MAX = 2060;
@@ -881,6 +883,15 @@
       }
       const tip = tipText ? ` title="${escapeAttr(tipText)}"` : '';
       return `<td${tip}><div class="price-pct-wrap"><span>${escapeHtml(priceText)}</span>${pctHtml}</div></td>`;
+    }
+
+    function fmtFxWithPct(rate, pct) {
+      if (!(Number(rate) > 0)) return '-';
+      const rateStr = Number(rate).toFixed(2);
+      if (pct === null || pct === undefined || isNaN(Number(pct))) return rateStr;
+      const n = Number(pct);
+      const cls = n >= 0 ? 'pos' : 'neg';
+      return `${rateStr}<span class="fx-pct ${cls}">(${n >= 0 ? '+' : ''}${n.toFixed(2)}%)</span>`;
     }
 
     function formatSymbolLabel(sym, cn) {
@@ -1420,7 +1431,7 @@
     }
 
     function handleRefreshAllAndSummary() {
-      runServer('refreshAllAndSummary', [], '✨ 正在同步最新報價、均價、匯率與新聞（約需 15～20 秒）...', '已完成報價、行情與新聞更新！');
+      runServer('refreshAllAndSummary', [], '✨ 正在同步最新報價、均價、匯率走勢與新聞（約需 15～20 秒）...', '已完成報價、行情與新聞更新！');
     }
 
     function handleRebuildSnapshots() {
@@ -1579,7 +1590,7 @@
             <button class="btn btn-mint" onclick="handleRefreshAllAndSummary()">✨ 立即更新報價與新聞</button>
           </div>`;
         newsContainer.innerHTML = '<div class="empty-state">無</div>';
-        fxContainer.innerHTML = `<div class="empty-state">目前匯率：${Number(STATE.exchangeRate).toFixed(4)}（請按上方更新取得前日變動）</div>`;
+        fxContainer.innerHTML = `<div class="empty-state">目前匯率：${Number(STATE.exchangeRate).toFixed(2)}（請按上方更新取得前日／前週匯率與均線圖）</div>`;
         news24hContainer.innerHTML = '<div class="empty-state">無</div>';
         return;
       }
@@ -1668,33 +1679,33 @@
         newsContainer.innerHTML = listHtml + reasonHtml + summaryHtml;
       }
 
-      // 4. 美元對台幣匯率（USD/TWD）
+      // 4. 美元對台幣匯率（當天、前一天、前一週 + 週/月/季/年線曲線圖）
       const fxInfo = ms.fxSummary;
       if (fxInfo && fxInfo.current > 0) {
-        const diffCls = fxInfo.diff === null ? '' : (fxInfo.diff >= 0 ? 'pos' : 'neg');
-        const diffText = fxInfo.diff === null
-          ? '-'
-          : `${fxInfo.diff >= 0 ? '+' : ''}${fxInfo.diff.toFixed(4)} (${fxInfo.diffPct >= 0 ? '+' : ''}${fxInfo.diffPct.toFixed(2)}%)`;
+        const hasChart = fxInfo.chart && Array.isArray(fxInfo.chart.dates) && fxInfo.chart.dates.length > 0;
         fxContainer.innerHTML = `
           <div class="fx-summary-grid">
             <div class="fx-box">
-              <div class="fx-box-label">最新匯率 ${fxInfo.curDate ? '(' + escapeHtml(fxInfo.curDate) + ')' : ''}</div>
-              <div class="fx-box-val">${fxInfo.current.toFixed(4)}</div>
+              <div class="fx-box-label">當天匯率 ${fxInfo.curDate ? '(' + escapeHtml(fxInfo.curDate) + ')' : ''}</div>
+              <div class="fx-box-val">${Number(fxInfo.current).toFixed(2)}</div>
             </div>
             <div class="fx-box">
-              <div class="fx-box-label">前一日匯率 ${fxInfo.prevDate ? '(' + escapeHtml(fxInfo.prevDate) + ')' : ''}</div>
-              <div class="fx-box-val">${fxInfo.prev ? fxInfo.prev.toFixed(4) : '-'}</div>
+              <div class="fx-box-label">前一天匯率 ${fxInfo.prevDate ? '(' + escapeHtml(fxInfo.prevDate) + ')' : ''}</div>
+              <div class="fx-box-val">${fmtFxWithPct(fxInfo.prev, fxInfo.diffPct)}</div>
             </div>
             <div class="fx-box">
-              <div class="fx-box-label">單日變動</div>
-              <div class="fx-box-val ${diffCls}" style="font-size:17px;">${diffText}</div>
+              <div class="fx-box-label">前一週匯率 ${fxInfo.prevWeekDate ? '(' + escapeHtml(fxInfo.prevWeekDate) + ')' : ''}</div>
+              <div class="fx-box-val">${fmtFxWithPct(fxInfo.prevWeek, fxInfo.diffWeekPct)}</div>
             </div>
-          </div>`;
+          </div>
+          ${hasChart ? '<div class="fx-chart-box"><canvas id="fxTrendChart"></canvas></div>' : ''}`;
+
+        if (hasChart) renderFxTrendChart(fxInfo.chart);
       } else {
-        fxContainer.innerHTML = `<div class="empty-state">目前匯率：${Number(STATE.exchangeRate).toFixed(4)}</div>`;
+        fxContainer.innerHTML = `<div class="empty-state">目前匯率：${Number(STATE.exchangeRate).toFixed(2)}</div>`;
       }
 
-      // 5. 過去 24 小時最新重要新聞與市場焦點
+      // 5. 過去 24 小時最新重要新聞與市場焦點（全球與台灣金融）
       const news24h = Array.isArray(ms.news24h) ? ms.news24h : [];
       if (news24h.length === 0) {
         news24hContainer.innerHTML = '<div class="empty-state">過去 24 小時內無新增相關重要新聞</div>';
@@ -1709,6 +1720,94 @@
             <div class="news-meta">${escapeHtml(n.source || '新聞來源')}${n.date ? ' ｜ ' + escapeHtml(n.date) : ''}</div>
           </li>`).join('')}</ul>`;
       }
+    }
+
+    function renderFxTrendChart(c) {
+      const canvas = document.getElementById('fxTrendChart');
+      if (!canvas || !c || !Array.isArray(c.dates)) return;
+      if (charts.fxTrend) charts.fxTrend.destroy();
+
+      const shortLabels = c.dates.map(d => String(d).slice(5).replace('-', '/'));
+      charts.fxTrend = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: shortLabels,
+          datasets: [
+            {
+              label: '收盤匯率',
+              data: c.close,
+              borderColor: 'rgba(74, 59, 50, 0.35)',
+              borderDash: [4, 3],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.15
+            },
+            {
+              label: '週線 (5MA)',
+              data: c.ma5,
+              borderColor: '#FF705B',
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.2
+            },
+            {
+              label: '月線 (20MA)',
+              data: c.ma20,
+              borderColor: '#F5B841',
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.2
+            },
+            {
+              label: '季線 (60MA)',
+              data: c.ma60,
+              borderColor: '#5BB995',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.2
+            },
+            {
+              label: '年線 (240MA)',
+              data: c.ma240,
+              borderColor: '#5C9CE6',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { boxWidth: 14, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                title: items => items.length ? c.dates[items[0].dataIndex] : '',
+                label: ctx => ctx.raw !== null ? ` ${ctx.dataset.label}：${Number(ctx.raw).toFixed(3)}` : ''
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { maxTicksLimit: 8, maxRotation: 0 }
+            },
+            y: {
+              title: { display: true, text: 'USD/TWD' },
+              ticks: { callback: v => Number(v).toFixed(2) }
+            }
+          }
+        }
+      });
     }
 
     /* ==================== 分頁一：KPI、圖表與各標的現況表 ==================== */
@@ -1794,7 +1893,6 @@
         x.color = getRoiSliceColor(x.roi, maxPos, maxNeg, posItems.length, negItems.length);
       });
 
-      // 已移除側邊長方形圖例，僅保留圓餅圖與下方圓點明細
       if (charts.roi) charts.roi.destroy();
       charts.roi = new Chart(document.getElementById('roiChart'), {
         type: 'pie',
