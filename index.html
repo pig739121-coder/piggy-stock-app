@@ -135,6 +135,221 @@
     }
     .year-select:hover { background: #FFEAD8; }
 
+    /* 三欄互動式資產配置（由左到右：圖、類型、細項） */
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: 230px minmax(210px, 0.92fr) minmax(280px, 1.35fr);
+      gap: 22px;
+      align-items: center;
+    }
+    .breakdown-donut-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto;
+    }
+    .breakdown-donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 26px;
+    }
+    .breakdown-center-label {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      font-weight: 700;
+      line-height: 1.3;
+      max-width: 128px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .breakdown-center-val {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--text-main);
+      margin: 3px 0 1px;
+    }
+    .breakdown-center-pct {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .breakdown-cats {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .breakdown-cat-btn {
+      width: 100%;
+      border: 1.5px solid transparent;
+      background: #FFFBF7;
+      border-radius: 14px;
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      transition: 0.18s;
+    }
+    .breakdown-cat-btn:hover {
+      background: #FFF3E8;
+      color: var(--text-main);
+    }
+    .breakdown-cat-btn.active {
+      background: #F4EAE1;
+      border-color: #E2CBB8;
+      color: var(--text-main);
+      box-shadow: 0 3px 10px rgba(173, 126, 92, 0.12);
+    }
+    .breakdown-cat-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .breakdown-cat-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .breakdown-cat-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .breakdown-cat-pct {
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .breakdown-detail {
+      background: #FFFDFB;
+      border: 1.5px solid var(--border-warm);
+      border-radius: 18px;
+      padding: 16px 18px;
+      min-height: 230px;
+    }
+    .breakdown-detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #F3E4D7;
+    }
+    .breakdown-detail-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+    .breakdown-detail-sq {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .breakdown-back-btn {
+      border: 1px solid var(--border-warm);
+      background: #FFF4EA;
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+    .breakdown-back-btn:hover { background: #FFE6D1; }
+
+    .breakdown-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin: 14px 0 16px;
+      text-align: center;
+    }
+    .breakdown-metric { padding: 2px 8px; }
+    .breakdown-metric:first-child { border-right: 1px solid #EFE0D3; }
+    .breakdown-metric-val { font-size: 19px; font-weight: 900; color: var(--text-main); }
+    .breakdown-metric-sub { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; font-weight: 700; }
+
+    .breakdown-items {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .breakdown-item { display: flex; flex-direction: column; gap: 6px; }
+    .breakdown-item.clickable { cursor: pointer; padding: 4px 6px; border-radius: 10px; transition: 0.15s; }
+    .breakdown-item.clickable:hover { background: #FFF6EE; }
+    .breakdown-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .breakdown-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .breakdown-ticker {
+      background: #F4EAE1;
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .breakdown-item-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .breakdown-item-right { text-align: right; flex-shrink: 0; }
+    .breakdown-item-amt { font-size: 13.5px; font-weight: 800; color: var(--text-main); }
+    .breakdown-item-pct { font-size: 11px; color: var(--text-sub); font-weight: 700; }
+    .breakdown-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #F2E7DD;
+      overflow: hidden;
+    }
+    .breakdown-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    @media (max-width: 960px) {
+      .breakdown-grid { grid-template-columns: 1fr; gap: 16px; }
+    }
+
     .type-selector {
       display: flex; flex-wrap: wrap; gap: 10px;
       margin-bottom: 16px; padding: 8px;
@@ -245,6 +460,8 @@
 
     .pos { color: #2E9A70; font-weight: 800; }
     .neg { color: #E05252; font-weight: 800; }
+    #roiDetailList .pos { color: #E05252; }
+    #roiDetailList .neg { color: #2E9A70; }
     .tag-tw { background: #E9F6F0; color: #247A58; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; }
     .tag-us { background: #EAF2FC; color: #2B69A3; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; }
     .tag-fund { background: #FFF0D9; color: #9C5F08; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; }
@@ -395,6 +612,14 @@
           <div class="roi-chart-box"><canvas id="roiChart"></canvas></div>
           <div class="roi-list" id="roiDetailList"></div>
         </div>
+      </div>
+
+      <!-- 目前投入資金配置互動總覽（由左到右：圖、類型、細項） -->
+      <div class="card">
+        <div class="card-title">
+          <span>🧩 目前投入資金配置與細項 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（點擊圖表或類型可查看各檔明細）</small></span>
+        </div>
+        <div id="portfolioBreakdownContainer"></div>
       </div>
 
       <div class="card">
@@ -630,12 +855,24 @@
     let sortState = { key: 'date', dir: 'desc' };
     let holdingsSortState = { key: 'valTwd', dir: 'desc' };
     let marketSortState = { key: 'displayName', dir: 'asc' };
-    let charts = { alloc: null, roi: null, trend: null, roiTrend: null, fxTrend: null };
+    let activeBreakdownKey = null;
+    let charts = { alloc: null, roi: null, breakdown: null, trend: null, roiTrend: null, fxTrend: null };
 
     const YEAR_MIN = 2026, YEAR_MAX = 2060, MASK_DIGITS = '••••••';
     const MACARON = ['#FF8B7B', '#F7C259', '#6BC7A4', '#72B4E8', '#B195E3', '#F598B8', '#8BD3C7', '#F4A261', '#A3C962', '#D9A7C7'];
     const TYPE_LABELS = { TW: '台股', US: '美股', FUND: '基金' };
     const TEXT_SORT_KEYS = ['assetType', 'displayName', 'currency'];
+
+    // 資產配置自動歸類設定
+    const BREAKDOWN_META = {
+      tw_policy: { label: '台股科技核心（基金）', color: '#F7D774' },
+      us_growth_etf: { label: '美股大型成長核心', color: '#9CC5F8' },
+      defensive_cross_border: { label: '跨國防禦層', color: '#8C8CF8' },
+      us_small_cap: { label: '美股小型股 ETF', color: '#F8B4B4' },
+      core_stocks: { label: '台美核心個股與半導體', color: '#B5E6C4' },
+      tw_other_etf: { label: '其餘台股存股', color: '#F7C6E0' },
+      us_other: { label: '其餘美股存股', color: '#D6C7F0' }
+    };
 
     window.onload = function () {
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1347,6 +1584,210 @@
       return { list, grandTotalCost, grandTotalVal, fx };
     }
 
+    /* ==================== 三欄互動式投入資金配置（圖、類型、細項） ==================== */
+
+    function classifyHoldingCategory(item) {
+      const sym = String(item.symbol || '').trim().toUpperCase();
+      if (item.assetType === 'FUND' || sym === 'ACDD04' || sym === 'ACDD19') return 'tw_policy';
+      if (['QQQ', 'QQQM', 'IWF', 'IWB', 'VOO', 'SPY', 'IVV', 'VTI', 'VT'].includes(sym)) return 'us_growth_etf';
+      if (['XLV', 'XLU', 'XLP', '00713', '00878', '0056', '00919', '00937B', '00679B', '00687B', 'SCHD'].includes(sym)) return 'defensive_cross_border';
+      if (sym === 'IWM') return 'us_small_cap';
+      if (['GOOG', 'GOOGL', 'TSM', '2330', '0052', 'SMH', 'SOXX', 'NVDA', 'AAPL', 'MSFT', 'AVGO', 'AMD', '00947'].includes(sym)) return 'core_stocks';
+      return item.assetType === 'US' ? 'us_other' : 'tw_other_etf';
+    }
+
+    function selectBreakdownCategory(key) {
+      activeBreakdownKey = (activeBreakdownKey === key) ? null : key;
+      renderPortfolioBreakdown();
+    }
+
+    function renderPortfolioBreakdown() {
+      const container = document.getElementById('portfolioBreakdownContainer');
+      const { list, grandTotalCost } = buildConsolidatedHoldings();
+
+      if (!list.length || !(grandTotalCost > 0)) {
+        if (charts.breakdown) { charts.breakdown.destroy(); charts.breakdown = null; }
+        container.innerHTML = '<div class="empty-state">🐾 尚無投入資料，新增紀錄後將顯示各類別配置與細項。</div>';
+        return;
+      }
+
+      const catMap = {};
+      list.forEach(item => {
+        if (!(item.costTwd > 0)) return;
+        const key = classifyHoldingCategory(item);
+        if (!catMap[key]) {
+          const meta = BREAKDOWN_META[key] || { label: '其他配置', color: '#D9A7C7' };
+          catMap[key] = { key, label: meta.label, color: meta.color, value: 0, holdings: [] };
+        }
+        catMap[key].value += item.costTwd;
+        catMap[key].holdings.push({
+          ticker: item.symbol,
+          name: item.displayName,
+          value: item.costTwd
+        });
+      });
+
+      const categories = Object.values(catMap).sort((a, b) => b.value - a.value);
+      categories.forEach(c => {
+        c.pct = (c.value / grandTotalCost) * 100;
+        c.holdings.sort((a, b) => b.value - a.value);
+      });
+
+      if (activeBreakdownKey && !categories.some(c => c.key === activeBreakdownKey)) {
+        activeBreakdownKey = null;
+      }
+      const activeCat = activeBreakdownKey ? categories.find(c => c.key === activeBreakdownKey) : null;
+
+      const centerLabel = activeCat ? activeCat.label : '目前總投入';
+      const centerVal = fmtTwd(activeCat ? activeCat.value : grandTotalCost);
+      const centerPct = activeCat ? `${activeCat.pct.toFixed(1)}%` : '100%';
+
+      const catsHtml = categories.map(c => {
+        const isActive = activeCat && activeCat.key === c.key;
+        return `
+          <button type="button" class="breakdown-cat-btn ${isActive ? 'active' : ''}" onclick="selectBreakdownCategory('${escapeAttr(c.key)}')">
+            <span class="breakdown-cat-left">
+              <span class="breakdown-cat-dot" style="background:${c.color};"></span>
+              <span class="breakdown-cat-name">${escapeHtml(c.label)}</span>
+            </span>
+            <span class="breakdown-cat-pct">${c.pct.toFixed(1)}%</span>
+          </button>`;
+      }).join('');
+
+      let detailHtml = '';
+      if (activeCat) {
+        const itemsHtml = activeCat.holdings.map(h => {
+          const shareInCat = activeCat.value > 0 ? (h.value / activeCat.value) * 100 : 0;
+          const cleanName = h.name.startsWith(h.ticker + '(') && h.name.endsWith(')')
+            ? h.name.slice(h.ticker.length + 1, -1)
+            : h.name;
+          return `
+            <div class="breakdown-item">
+              <div class="breakdown-item-row">
+                <div class="breakdown-item-left">
+                  <span class="breakdown-ticker">${escapeHtml(h.ticker)}</span>
+                  <span class="breakdown-item-name" title="${escapeAttr(h.name)}">${escapeHtml(cleanName)}</span>
+                </div>
+                <div class="breakdown-item-right">
+                  <div class="breakdown-item-amt">${fmtTwd(h.value)}</div>
+                  <div class="breakdown-item-pct">${shareInCat.toFixed(1)}%</div>
+                </div>
+              </div>
+              <div class="breakdown-bar-track">
+                <div class="breakdown-bar-fill" style="width:${Math.max(shareInCat, 1.5).toFixed(1)}%; background:${activeCat.color};"></div>
+              </div>
+            </div>`;
+        }).join('');
+
+        detailHtml = `
+          <div class="breakdown-detail-head">
+            <div class="breakdown-detail-title">
+              <span class="breakdown-detail-sq" style="background:${activeCat.color};"></span>
+              <span>${escapeHtml(activeCat.label)}</span>
+            </div>
+            <button type="button" class="breakdown-back-btn" onclick="selectBreakdownCategory(null)">‹ 返回總覽</button>
+          </div>
+          <div class="breakdown-metrics">
+            <div class="breakdown-metric">
+              <div class="breakdown-metric-val">${fmtTwd(activeCat.value)}</div>
+              <div class="breakdown-metric-sub">累積投入</div>
+            </div>
+            <div class="breakdown-metric">
+              <div class="breakdown-metric-val">${activeCat.pct.toFixed(1)}%</div>
+              <div class="breakdown-metric-sub">實質佔比</div>
+            </div>
+          </div>
+          <div class="breakdown-items">${itemsHtml}</div>`;
+      } else {
+        const overviewItemsHtml = categories.map(c => `
+          <div class="breakdown-item clickable" onclick="selectBreakdownCategory('${escapeAttr(c.key)}')">
+            <div class="breakdown-item-row">
+              <div class="breakdown-item-left">
+                <span class="breakdown-cat-dot" style="background:${c.color};"></span>
+                <span class="breakdown-item-name">${escapeHtml(c.label)}</span>
+              </div>
+              <div class="breakdown-item-right">
+                <div class="breakdown-item-amt">${fmtTwd(c.value)}</div>
+                <div class="breakdown-item-pct">${c.pct.toFixed(1)}%</div>
+              </div>
+            </div>
+            <div class="breakdown-bar-track">
+              <div class="breakdown-bar-fill" style="width:${Math.max(c.pct, 1.5).toFixed(1)}%; background:${c.color};"></div>
+            </div>
+          </div>`).join('');
+
+        detailHtml = `
+          <div class="breakdown-detail-head">
+            <div class="breakdown-detail-title">
+              <span class="breakdown-detail-sq" style="background:#FF8E7B;"></span>
+              <span>目前投入總覽（共 ${categories.length} 類）</span>
+            </div>
+          </div>
+          <div class="breakdown-metrics">
+            <div class="breakdown-metric">
+              <div class="breakdown-metric-val">${fmtTwd(grandTotalCost)}</div>
+              <div class="breakdown-metric-sub">總累積投入</div>
+            </div>
+            <div class="breakdown-metric">
+              <div class="breakdown-metric-val">${list.length} 檔</div>
+              <div class="breakdown-metric-sub">持有標的數</div>
+            </div>
+          </div>
+          <div class="breakdown-items">${overviewItemsHtml}</div>`;
+      }
+
+      container.innerHTML = `
+        <div class="breakdown-grid">
+          <div class="breakdown-donut-wrap">
+            <canvas id="breakdownChart"></canvas>
+            <div class="breakdown-donut-center">
+              <div class="breakdown-center-label">${escapeHtml(centerLabel)}</div>
+              <div class="breakdown-center-val">${centerVal}</div>
+              <div class="breakdown-center-pct">${centerPct}</div>
+            </div>
+          </div>
+          <div class="breakdown-cats">${catsHtml}</div>
+          <div class="breakdown-detail">${detailHtml}</div>
+        </div>`;
+
+      if (charts.breakdown) charts.breakdown.destroy();
+      charts.breakdown = new Chart(document.getElementById('breakdownChart'), {
+        type: 'doughnut',
+        data: {
+          labels: categories.map(c => c.label),
+          datasets: [{
+            data: categories.map(c => Math.round(c.value)),
+            backgroundColor: categories.map(c => c.color),
+            offset: categories.map(c => (activeCat && activeCat.key === c.key) ? 14 : 0),
+            borderWidth: 2,
+            borderColor: '#FFFDFB'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              const clicked = categories[elements[0].index];
+              if (clicked) selectBreakdownCategory(clicked.key);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const c = categories[ctx.dataIndex];
+                  return ` ${c.label}：${fmtTwd(c.value)} (${c.pct.toFixed(1)}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
     /* ==================== 分頁二：資料統整 ==================== */
 
     function toggleMarketSort(key) {
@@ -1630,6 +2071,7 @@
         ? roiStats.map(x => `<div class="roi-item"><span class="roi-item-name"><span class="roi-dot" style="background:${x.color};"></span><strong>${escapeHtml(x.label)}</strong></span><span class="${x.pnl >= 0 ? 'pos' : 'neg'}">${fmtRoiPct(x.roi)} （${fmtTwd(x.pnl, true)}）</span></div>`).join('')
         : '<div style="text-align:center; font-size:12px; color:var(--text-sub); padding:8px;">新增紀錄後即顯示各標的報酬率</div>';
 
+      renderPortfolioBreakdown();
       renderTrendChart();
       renderRoiTrendChart();
       renderHoldingsSummaryTable();
