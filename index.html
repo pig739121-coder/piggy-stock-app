@@ -99,7 +99,7 @@
     }
     .tab-btn {
       border: none; background: transparent; color: var(--text-sub);
-      padding: 10px 20px; border-radius: 13px; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s;
+      padding: 10px 18px; border-radius: 13px; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s;
       white-space: nowrap;
     }
     .tab-btn.active { background: #fff; color: var(--coral-dark); box-shadow: 0 4px 12px rgba(173, 126, 92, 0.14); }
@@ -543,6 +543,10 @@
       .tabs { width: 100%; gap: 6px; padding: 5px; }
       .tab-btn { flex: 1; padding: 10px 6px; font-size: 12.5px; text-align: center; }
     }
+    @media (max-width: 640px) {
+      .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .tab-btn { padding: 10px 8px; font-size: 13px; }
+    }
   </style>
 </head>
 <body>
@@ -568,6 +572,7 @@
 
     <div class="tabs">
       <button class="tab-btn active" id="tabBtn2" onclick="switchTab(2)">📊 資產圖表與趨勢</button>
+      <button class="tab-btn" id="tabBtn4" onclick="switchTab(4)">🧩 資產類型</button>
       <button class="tab-btn" id="tabBtn3" onclick="switchTab(3)">📑 資料統整</button>
       <button class="tab-btn" id="tabBtn1" onclick="switchTab(1)">📝 投入紀錄與管理</button>
     </div>
@@ -614,14 +619,6 @@
         </div>
       </div>
 
-      <!-- 目前投入資金配置互動總覽（由左到右：圖、類型、細項） -->
-      <div class="card">
-        <div class="card-title">
-          <span>🧩 目前投入資金配置與細項 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（點擊圖表或類型可查看各檔明細）</small></span>
-        </div>
-        <div id="portfolioBreakdownContainer"></div>
-      </div>
-
       <div class="card">
         <div class="card-title">
           <div class="title-left">
@@ -642,6 +639,22 @@
         </div>
         <div class="roi-trend-box"><canvas id="roiTrendChart"></canvas></div>
       </div>
+    </div>
+
+    <!-- 分頁二：資產類型 -->
+    <div id="tab4" class="hidden">
+      <div class="tab2-toolbar">
+        <span class="toolbar-hint">🧩 檢視各資產類型投入配置細項與各標的目前持股現況</span>
+        <button type="button" class="btn btn-soft privacy-toggle-btn" onclick="toggleHideAmounts()">🙈 隱藏金額／單位數</button>
+      </div>
+
+      <!-- 目前投入資金配置互動總覽（由左到右：圖、類型、細項） -->
+      <div class="card">
+        <div class="card-title">
+          <span>🧩 目前投入資金配置與細項 <small style="font-size:12px; color:var(--text-sub); font-weight:500;">（點擊圖表或類型可查看各檔明細）</small></span>
+        </div>
+        <div id="portfolioBreakdownContainer"></div>
+      </div>
 
       <div class="card">
         <div class="card-title">
@@ -651,7 +664,7 @@
       </div>
     </div>
 
-    <!-- 分頁二：資料統整 -->
+    <!-- 分頁三：資料統整 -->
     <div id="tab3" class="hidden">
       <div class="tab2-toolbar">
         <span class="toolbar-hint" id="marketSummaryTimeHint">📑 彙總各標的價格、各期均價、匯率與最新新聞</span>
@@ -692,7 +705,7 @@
       </div>
     </div>
 
-    <!-- 分頁三：投入紀錄與管理 -->
+    <!-- 分頁四：投入紀錄與管理 -->
     <div id="tab1" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -870,6 +883,7 @@
       defensive_cross_border: { label: '跨國防禦層', color: '#8C8CF8' },
       us_small_cap: { label: '美股小型股 ETF', color: '#F8B4B4' },
       core_stocks: { label: '台美核心個股與半導體', color: '#B5E6C4' },
+      thematic_satellite: { label: '主題衛星（機器人＋軟體）', color: '#C4B5FD' },
       tw_other_etf: { label: '其餘台股存股', color: '#F7C6E0' },
       us_other: { label: '其餘美股存股', color: '#D6C7F0' }
     };
@@ -988,6 +1002,7 @@
       try { localStorage.setItem(STORAGE_KEYS.HIDE, hideAmounts ? '1' : '0'); } catch (e) {}
       updatePrivacyBtnUI();
       if (!document.getElementById('tab2').classList.contains('hidden')) renderCharts();
+      if (!document.getElementById('tab4').classList.contains('hidden')) renderAssetTypeTab();
       if (!document.getElementById('tab3').classList.contains('hidden')) renderSummaryTab();
       showToast(hideAmounts ? '已隱藏金額與目前單位數' : '已恢復顯示金額與目前單位數');
     }
@@ -1097,13 +1112,14 @@
     }
 
     function switchTab(n) {
-      [1, 2, 3].forEach(i => {
+      [1, 2, 3, 4].forEach(i => {
         document.getElementById('tab' + i).classList.toggle('hidden', n !== i);
         document.getElementById('tabBtn' + i).classList.toggle('active', n === i);
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (n === 2) renderCharts();
       if (n === 3) renderSummaryTab();
+      if (n === 4) renderAssetTypeTab();
     }
 
     /* ==================== 類別切換與動態表單 ==================== */
@@ -1134,7 +1150,7 @@
         hint.textContent = '🇹🇼 台股模式：輸入代號自動顯示「代號(中文名稱)」，股數為整數手填，含費成本自動加上手續費。';
       } else if (type === 'US') {
         fCurrency.value = 'USD'; fCurrency.disabled = true;
-        fSymbol.placeholder = '例：QQQ、IWM、XLV、GOOG';
+        fSymbol.placeholder = '例：QQQ、IWM、XLV、GOOG、IGV、BOTZ';
         document.getElementById('lblSymbol').textContent = '美股代號 *';
         document.getElementById('lblPrice').textContent = '投入價格 (USD，選填)';
         document.getElementById('lblAmount').textContent = '投入金額 (USD) *';
@@ -1246,6 +1262,7 @@
       renderTable();
       updateCalcPreview();
       if (!document.getElementById('tab2').classList.contains('hidden')) renderCharts();
+      if (!document.getElementById('tab4').classList.contains('hidden')) renderAssetTypeTab();
       if (!document.getElementById('tab3').classList.contains('hidden')) renderSummaryTab();
     }
 
@@ -1584,7 +1601,12 @@
       return { list, grandTotalCost, grandTotalVal, fx };
     }
 
-    /* ==================== 三欄互動式投入資金配置（圖、類型、細項） ==================== */
+    /* ==================== 分頁二：資產類型（投入資金配置＋各標的持股現況） ==================== */
+
+    function renderAssetTypeTab() {
+      renderPortfolioBreakdown();
+      renderHoldingsSummaryTable();
+    }
 
     function classifyHoldingCategory(item) {
       const sym = String(item.symbol || '').trim().toUpperCase();
@@ -1592,6 +1614,7 @@
       if (['QQQ', 'QQQM', 'IWF', 'IWB', 'VOO', 'SPY', 'IVV', 'VTI', 'VT'].includes(sym)) return 'us_growth_etf';
       if (['XLV', 'XLU', 'XLP', '00713', '00878', '0056', '00919', '00937B', '00679B', '00687B', 'SCHD'].includes(sym)) return 'defensive_cross_border';
       if (sym === 'IWM') return 'us_small_cap';
+      if (['BOTZ', 'IGV', 'XSW', 'KOID', 'WCLD', 'SKYY', 'ROBO', 'HUMN', 'ARKQ'].includes(sym)) return 'thematic_satellite';
       if (['GOOG', 'GOOGL', 'TSM', '2330', '0052', 'SMH', 'SOXX', 'NVDA', 'AAPL', 'MSFT', 'AVGO', 'AMD', '00947'].includes(sym)) return 'core_stocks';
       return item.assetType === 'US' ? 'us_other' : 'tw_other_etf';
     }
@@ -1788,7 +1811,7 @@
       });
     }
 
-    /* ==================== 分頁二：資料統整 ==================== */
+    /* ==================== 分頁三：資料統整 ==================== */
 
     function toggleMarketSort(key) {
       marketSortState = marketSortState.key === key
@@ -1984,7 +2007,7 @@
       });
     }
 
-    /* ==================== 分頁一：KPI、圖表與各標的現況表 ==================== */
+    /* ==================== 分頁一：KPI、圓餅圖與趨勢圖 ==================== */
 
     function renderCharts() {
       const grouped = {};
@@ -2071,10 +2094,8 @@
         ? roiStats.map(x => `<div class="roi-item"><span class="roi-item-name"><span class="roi-dot" style="background:${x.color};"></span><strong>${escapeHtml(x.label)}</strong></span><span class="${x.pnl >= 0 ? 'pos' : 'neg'}">${fmtRoiPct(x.roi)} （${fmtTwd(x.pnl, true)}）</span></div>`).join('')
         : '<div style="text-align:center; font-size:12px; color:var(--text-sub); padding:8px;">新增紀錄後即顯示各標的報酬率</div>';
 
-      renderPortfolioBreakdown();
       renderTrendChart();
       renderRoiTrendChart();
-      renderHoldingsSummaryTable();
     }
 
     function getYearSubHint(yearVal, count) {
